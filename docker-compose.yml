@@ -1,0 +1,53 @@
+services:
+  postgres:
+    image: postgres:16
+    env_file: .env
+    ports: ["5432:5432"]
+    volumes: [postgres_data:/var/lib/postgresql/data, ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      retries: 15
+  airflow:
+    build: .
+    env_file: .env
+    environment:
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/airflow.db
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'False'
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'True'
+      WEATHER_DB_HOST: postgres
+      WEATHER_DB_PORT: '5432'
+      WEATHER_DB_NAME: ${POSTGRES_DB}
+      WEATHER_DB_USER: ${POSTGRES_USER}
+      WEATHER_DB_PASSWORD: ${POSTGRES_PASSWORD}
+    command: bash -c 'airflow db migrate && airflow users create --username admin --password admin --firstname Local --lastname Admin --role Admin --email admin@example.local || true; airflow scheduler & exec airflow webserver'
+    ports: ["8080:8080"]
+    volumes: [./dags:/opt/airflow/dags, ./app:/opt/airflow/app, ./dbt:/opt/airflow/dbt, airflow_data:/opt/airflow/logs]
+    depends_on:
+      postgres: {condition: service_healthy}
+  metrics:
+    build: ./monitoring
+    env_file: .env
+    environment:
+      WEATHER_DB_HOST: postgres
+    depends_on:
+      postgres: {condition: service_healthy}
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes: [./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro]
+    ports: ["9090:9090"]
+    depends_on: [airflow]
+  grafana:
+    image: grafana/grafana:11.3.1
+    env_file: .env
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+    ports: ["3000:3000"]
+    volumes: [grafana_data:/var/lib/grafana, ./monitoring/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro]
+    depends_on: [prometheus, postgres]
+volumes:
+  postgres_data:
+  airflow_data:
+  grafana_data:
