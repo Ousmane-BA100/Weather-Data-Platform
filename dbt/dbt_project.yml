@@ -1,0 +1,13 @@
+name: weather_platform
+version: '1.0.0'
+config-version: 2
+profile: weather_platform
+model-paths: ["models"]
+models:
+  weather_platform:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table

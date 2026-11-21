@@ -1,0 +1,12 @@
+weather_platform:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('WEATHER_DB_HOST', 'postgres') }}"
+      user: "{{ env_var('WEATHER_DB_USER', 'weather') }}"
+      password: "{{ env_var('WEATHER_DB_PASSWORD', 'weather_local_only') }}"
+      port: 5432
+      dbname: "{{ env_var('WEATHER_DB_NAME', 'weather') }}"
+      schema: public
+      threads: 2
