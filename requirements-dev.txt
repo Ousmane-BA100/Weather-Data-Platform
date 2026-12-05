@@ -1,0 +1,9 @@
+# Application dependencies
+requests==2.32.3
+psycopg2-binary==2.9.10
+prometheus-client==0.21.1
+
+# Development and testing
+ruff==0.11.13
+pytest==8.3.5
+pytest-cov==6.1.1
