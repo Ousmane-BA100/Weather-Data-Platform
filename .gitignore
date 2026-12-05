@@ -25,3 +25,7 @@ dbt/.user.yml
 dbt/target/
 dbt/logs/
 dbt/dbt_packages/
+
+# Coverage reports
+htmlcov/
+coverage.xml
