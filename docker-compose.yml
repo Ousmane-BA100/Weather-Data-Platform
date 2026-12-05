@@ -11,21 +11,45 @@ services:
   airflow:
     build: .
     env_file: .env
+
     environment:
       AIRFLOW__CORE__EXECUTOR: SequentialExecutor
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/airflow.db
+
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/db/airflow.db
+
       AIRFLOW__CORE__LOAD_EXAMPLES: 'False'
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'True'
+
+      # Monitoring StatsD
+      AIRFLOW__METRICS__STATSD_ON: "True"
+      AIRFLOW__METRICS__STATSD_HOST: statsd-exporter
+      AIRFLOW__METRICS__STATSD_PORT: "9125"
+      AIRFLOW__METRICS__STATSD_PREFIX: airflow
+
+      # PostgreSQL
       WEATHER_DB_HOST: postgres
       WEATHER_DB_PORT: '5432'
       WEATHER_DB_NAME: ${POSTGRES_DB}
       WEATHER_DB_USER: ${POSTGRES_USER}
       WEATHER_DB_PASSWORD: ${POSTGRES_PASSWORD}
+
     command: bash -c 'airflow db migrate && airflow users create --username admin --password admin --firstname Local --lastname Admin --role Admin --email admin@example.local || true; airflow scheduler & exec airflow webserver'
-    ports: ["8080:8080"]
-    volumes: [./dags:/opt/airflow/dags, ./app:/opt/airflow/app, ./dbt:/opt/airflow/dbt, airflow_data:/opt/airflow/logs]
+
+    ports:
+      - "8080:8080"
+
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./app:/opt/airflow/app
+      - ./dbt:/opt/airflow/dbt
+      - airflow_data:/opt/airflow/logs
+      - ./airflow_db:/opt/airflow/db
+
     depends_on:
-      postgres: {condition: service_healthy}
+      postgres:
+        condition: service_healthy
+      statsd-exporter:
+        condition: service_started
   metrics:
     build: ./monitoring
     env_file: .env
@@ -33,6 +57,15 @@ services:
       WEATHER_DB_HOST: postgres
     depends_on:
       postgres: {condition: service_healthy}
+  statsd-exporter:
+    image: prom/statsd-exporter:v0.28.0
+
+    ports:
+      - "9102:9102"
+
+    command:
+      - "--statsd.listen-udp=:9125"
+      - "--web.listen-address=:9102"
   prometheus:
     image: prom/prometheus:v2.55.1
     volumes: [./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro]
