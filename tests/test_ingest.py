@@ -81,3 +81,16 @@ def test_transform_weather_invalid_timestamp(sample_hourly):
 
     with pytest.raises(ValueError):
         transform_weather("Paris", sample_hourly)
+def test_transform_weather_timezone_offset(sample_hourly):
+    sample_hourly["time"][0] = (
+        "2026-12-05T09:00:00+01:00"
+    )
+
+    rows = transform_weather("Paris", sample_hourly)
+
+    assert rows[0][1] == datetime(
+        2026, 12, 5, 8, 0,
+        tzinfo=timezone.utc,
+    )
+
+    assert rows[0][1].tzinfo == timezone.utc
