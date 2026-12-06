@@ -1,0 +1,17 @@
+.git
+.venv
+.env
+.env.*
+__pycache__
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.coverage
+htmlcov
+coverage.xml
+airflow_db
+backups
+dbt/target
+dbt/logs
+dbt/dbt_packages
+dbt/.user.yml
