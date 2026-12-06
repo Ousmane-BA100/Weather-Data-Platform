@@ -25,3 +25,35 @@ services:
       interval: 5s
       timeout: 5s
       retries: 15
+
+  airflow-test:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+
+    image: weather-airflow-test:local
+
+    profiles:
+      - airflow-tests
+
+    network_mode: none
+
+    environment:
+      PYTHONPATH: /opt/airflow
+      PYTHONDONTWRITEBYTECODE: "1"
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+
+    volumes:
+      - ./app:/opt/airflow/app:ro
+      - ./dags:/opt/airflow/dags:ro
+      - ./tests_airflow:/opt/airflow/tests_airflow:ro
+      - ./pyproject.toml:/opt/airflow/pyproject.toml:ro
+
+    command:
+      - python
+      - -m
+      - pytest
+      - tests_airflow/
+      - -v
+      - -p
+      - no:cacheprovider
