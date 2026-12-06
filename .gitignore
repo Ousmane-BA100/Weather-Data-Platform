@@ -31,3 +31,7 @@ dbt/dbt_packages/
 .coverage
 coverage.xml
 htmlcov/
+
+# Test reports
+integration-results.xml
+integration-coverage.xml
