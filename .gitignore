@@ -19,6 +19,7 @@ backups/
 .pytest_cache/
 .ruff_cache/
 .coverage
+tests/dbt_profiles/.user.yml
 
 # dbt generated files
 dbt/.user.yml
@@ -27,5 +28,6 @@ dbt/logs/
 dbt/dbt_packages/
 
 # Coverage reports
-htmlcov/
+.coverage
 coverage.xml
+htmlcov/
