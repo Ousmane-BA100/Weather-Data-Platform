@@ -305,3 +305,68 @@ jobs:
         env:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
         run: docker logs "$POSTGRES_CONTAINER_ID"
+  
+  airflow-tests:
+    name: Airflow DAG Validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Docker version
+        run: |
+          docker --version
+          docker info
+
+      - name: Build Airflow application image
+        run: |
+          docker build \
+            -t weather-airflow:local \
+            -f Dockerfile \
+            .
+
+      - name: Build Airflow test image
+        run: |
+          docker build \
+            -t weather-airflow-test:local \
+            -f Dockerfile.test \
+            .
+
+      - name: Prepare test reports directory
+        run: |
+          mkdir -p .ci-airflow-artifacts
+
+      - name: Run Airflow DAG tests
+        run: |
+          docker run --rm \
+            --network none \
+            --user "$(id -u):0" \
+            --entrypoint python \
+            -e PYTHONPATH=/opt/airflow \
+            -e PYTHONDONTWRITEBYTECODE=1 \
+            -e AIRFLOW_HOME=/tmp/airflow \
+            -e AIRFLOW__CORE__LOAD_EXAMPLES=False \
+            -v "$GITHUB_WORKSPACE/app:/opt/airflow/app:ro" \
+            -v "$GITHUB_WORKSPACE/dags:/opt/airflow/dags:ro" \
+            -v "$GITHUB_WORKSPACE/tests_airflow:/opt/airflow/tests_airflow:ro" \
+            -v "$GITHUB_WORKSPACE/pyproject.toml:/opt/airflow/pyproject.toml:ro" \
+            -v "$GITHUB_WORKSPACE/.ci-airflow-artifacts:/reports" \
+            weather-airflow-test:local \
+            -m pytest \
+            /opt/airflow/tests_airflow/ \
+            -v \
+            -p no:cacheprovider \
+            --junitxml=/reports/airflow-results.xml
+
+      - name: Upload Airflow test reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: airflow-dag-test-reports
+          path: .ci-airflow-artifacts/airflow-results.xml
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
