@@ -35,3 +35,7 @@ htmlcov/
 # Test reports
 integration-results.xml
 integration-coverage.xml
+
+# dbt CI reports and artifacts
+.ci-dbt-artifacts/
+dbt-results.xml

@@ -15,3 +15,7 @@ dbt/target
 dbt/logs
 dbt/dbt_packages
 dbt/.user.yml
+.ci-dbt-artifacts/
+dbt-results.xml
+integration-results.xml
+integration-coverage.xml
