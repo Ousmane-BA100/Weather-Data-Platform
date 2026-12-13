@@ -39,3 +39,6 @@ integration-coverage.xml
 # dbt CI reports and artifacts
 .ci-dbt-artifacts/
 dbt-results.xml
+
+# Airflow CI test reports
+.ci-airflow-artifacts/
