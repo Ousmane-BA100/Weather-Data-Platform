@@ -42,3 +42,6 @@ dbt-results.xml
 
 # Airflow CI test reports
 .ci-airflow-artifacts/
+
+# Docker CI validation reports
+.ci-docker-artifacts/

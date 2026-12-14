@@ -20,3 +20,4 @@ dbt-results.xml
 integration-results.xml
 integration-coverage.xml
 .ci-airflow-artifacts/
+.ci-docker-artifacts/
