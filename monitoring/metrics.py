@@ -1,59 +1,39 @@
 import os
 import time
 
-from prometheus_client import start_http_server, Gauge
 import psycopg2
-
+from prometheus_client import Gauge, start_http_server
 
 # ==========================================
 # 1. BUSINESS & INFRASTRUCTURE METRICS
 # ==========================================
 
-count = Gauge(
-    'weather_rows_total',
-    'Number of weather rows in raw table'
-)
+count = Gauge("weather_rows_total", "Number of weather rows in raw table")
 
-age = Gauge(
-    'weather_last_ingestion_age_seconds',
-    'Seconds since last ingestion'
-)
+age = Gauge("weather_last_ingestion_age_seconds", "Seconds since last ingestion")
 
-healthy = Gauge(
-    'weather_postgres_up',
-    'Whether PostgreSQL can be queried'
-)
+healthy = Gauge("weather_postgres_up", "Whether PostgreSQL can be queried")
 
 
 # ==========================================
 # 2. DATA QUALITY METRICS
 # ==========================================
 
-null_values = Gauge(
-    'weather_null_values',
-    'Number of rows with missing weather values'
-)
+null_values = Gauge("weather_null_values", "Number of rows with missing weather values")
 
-duplicate_rows = Gauge(
-    'weather_duplicate_rows',
-    'Number of excess duplicate weather rows'
-)
+duplicate_rows = Gauge("weather_duplicate_rows", "Number of excess duplicate weather rows")
 
-invalid_values = Gauge(
-    'weather_invalid_values',
-    'Number of rows with invalid weather values'
-)
+invalid_values = Gauge("weather_invalid_values", "Number of rows with invalid weather values")
 
 quality_status = Gauge(
-    'weather_data_quality_status',
-    'Data quality status: 1=PASS, 0=FAIL, -1=UNKNOWN'
+    "weather_data_quality_status", "Data quality status: 1=PASS, 0=FAIL, -1=UNKNOWN"
 )
 
 
 # Initial state: quality not yet evaluated
-null_values.set(float('nan'))
-duplicate_rows.set(float('nan'))
-invalid_values.set(float('nan'))
+null_values.set(float("nan"))
+duplicate_rows.set(float("nan"))
+invalid_values.set(float("nan"))
 quality_status.set(-1)
 healthy.set(0)
 
@@ -70,24 +50,18 @@ start_http_server(8000)
 # ==========================================
 
 while True:
-
     conn = None
 
     try:
-
         conn = psycopg2.connect(
-            host=os.getenv('WEATHER_DB_HOST', 'postgres'),
-            dbname=os.getenv('POSTGRES_DB', 'weather'),
-            user=os.getenv('POSTGRES_USER', 'weather'),
-            password=os.getenv(
-                'POSTGRES_PASSWORD',
-                'weather_local_only'
-            ),
-            connect_timeout=5
+            host=os.getenv("WEATHER_DB_HOST", "postgres"),
+            dbname=os.getenv("POSTGRES_DB", "weather"),
+            user=os.getenv("POSTGRES_USER", "weather"),
+            password=os.getenv("POSTGRES_PASSWORD", "weather_local_only"),
+            connect_timeout=5,
         )
 
         with conn.cursor() as cur:
-
             # ----------------------------------
             # Business metrics and data quality
             # ----------------------------------
@@ -145,11 +119,7 @@ while True:
             if n == 0:
                 status = -1
 
-            elif (
-                nb_nulls == 0
-                and nb_duplicates == 0
-                and nb_invalid == 0
-            ):
+            elif nb_nulls == 0 and nb_duplicates == 0 and nb_invalid == 0:
                 status = 1
 
             else:
@@ -161,9 +131,7 @@ while True:
 
             count.set(n)
 
-            age.set(
-                seconds if seconds is not None else -1
-            )
+            age.set(seconds if seconds is not None else -1)
 
             null_values.set(nb_nulls)
             duplicate_rows.set(nb_duplicates)
@@ -173,22 +141,20 @@ while True:
             healthy.set(1)
 
     except Exception as e:
-
         print(e, flush=True)
 
         healthy.set(0)
 
-        count.set(float('nan'))
+        count.set(float("nan"))
         age.set(-1)
 
-        null_values.set(float('nan'))
-        duplicate_rows.set(float('nan'))
-        invalid_values.set(float('nan'))
+        null_values.set(float("nan"))
+        duplicate_rows.set(float("nan"))
+        invalid_values.set(float("nan"))
 
         quality_status.set(-1)
 
     finally:
-
         if conn is not None:
             conn.close()
 

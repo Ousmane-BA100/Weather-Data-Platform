@@ -9,6 +9,7 @@ services:
       interval: 5s
       retries: 15
   airflow:
+    image: weather-airflow:local
     build: .
     env_file: .env
 
@@ -51,6 +52,7 @@ services:
       statsd-exporter:
         condition: service_started
   metrics:
+    image: weather-metrics:local
     build: ./monitoring
     env_file: .env
     environment:
