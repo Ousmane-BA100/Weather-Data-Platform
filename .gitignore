@@ -19,9 +19,29 @@ backups/
 .pytest_cache/
 .ruff_cache/
 .coverage
+tests/dbt_profiles/.user.yml
 
 # dbt generated files
 dbt/.user.yml
 dbt/target/
 dbt/logs/
 dbt/dbt_packages/
+
+# Coverage reports
+.coverage
+coverage.xml
+htmlcov/
+
+# Test reports
+integration-results.xml
+integration-coverage.xml
+
+# dbt CI reports and artifacts
+.ci-dbt-artifacts/
+dbt-results.xml
+
+# Airflow CI test reports
+.ci-airflow-artifacts/
+
+# Docker CI validation reports
+.ci-docker-artifacts/

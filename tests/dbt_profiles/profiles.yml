@@ -1,0 +1,13 @@
+weather_test_profile:
+  target: test
+
+  outputs:
+    test:
+      type: postgres
+      host: 127.0.0.1
+      port: 5433
+      user: weather_test
+      password: weather_test_password
+      dbname: weather_test
+      schema: analytics_test
+      threads: 2
