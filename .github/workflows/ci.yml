@@ -370,3 +370,97 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
+  
+  docker-validation:
+    name: Docker Compose and Image Validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Docker and Compose versions
+        run: |
+          docker --version
+          docker compose version
+
+      - name: Prepare CI environment
+        run: cp .env.example .env
+
+      - name: Validate development Docker Compose
+        run: |
+          docker compose -f docker-compose.yml config --quiet
+
+      - name: Validate test Docker Compose
+        run: |
+          docker compose -f docker-compose.test.yml config --quiet
+
+      - name: Build application images
+        run: |
+          docker compose build airflow metrics
+
+      - name: Check Airflow dependencies
+        run: |
+          docker run --rm \
+            --network none \
+            --entrypoint python \
+            weather-airflow:local \
+            -c "import airflow, requests, psycopg2, prometheus_client; print('Airflow dependencies: OK'); assert airflow.__version__ == '2.10.4'"
+
+      - name: Check dbt installation
+        run: |
+          docker run --rm \
+            --network none \
+            --entrypoint dbt \
+            weather-airflow:local \
+            --version
+
+      - name: Check Metrics dependencies
+        run: |
+          docker run --rm \
+            --network none \
+            --entrypoint python \
+            weather-metrics:local \
+            -c "import psycopg2, prometheus_client; print('Metrics dependencies: OK')"
+
+      - name: Validate Metrics Python syntax
+        run: |
+          docker run --rm \
+            --network none \
+            --entrypoint python \
+            weather-metrics:local \
+            -m py_compile /code/metrics.py
+
+      - name: Inspect application images
+        run: |
+          mkdir -p .ci-docker-artifacts
+
+          docker image ls \
+            > .ci-docker-artifacts/images.txt
+
+          docker image inspect \
+            weather-airflow:local \
+            weather-metrics:local \
+            > .ci-docker-artifacts/images-inspect.json
+
+          docker image history weather-airflow:local \
+            > .ci-docker-artifacts/airflow-history.txt
+
+          docker image history weather-metrics:local \
+            > .ci-docker-artifacts/metrics-history.txt
+
+      - name: Upload Docker validation reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-validation-reports
+          path: .ci-docker-artifacts/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Remove temporary environment file
+        if: ${{ always() }}
+        run: rm -f .env
