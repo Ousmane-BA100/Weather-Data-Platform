@@ -6,7 +6,10 @@ on:
       - main
       - develop
       - "feature/**"
-
+    paths-ignore:
+      - "README.md"
+      - "docs/**"
+      - "LICENSE"
   pull_request:
     branches:
       - main
